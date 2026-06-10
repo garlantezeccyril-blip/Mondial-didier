@@ -16,10 +16,10 @@ async function startServer() {
   app.post("/api/gemini/analyze", async (req, res) => {
     try {
       const { match, prompt } = req.body;
-      const apiKey = process.env.GEMINI_API_KEY;
+      const apiKey = req.headers["x-custom-gemini-key"] as string || process.env.GEMINI_API_KEY;
       if (!apiKey) {
         return res.status(500).json({
-          error: "La clé API GEMINI_API_KEY n'est pas configurée. Veuillez l'ajouter dans le panneau Settings > Secrets de votre application."
+          error: "La clé API GEMINI_API_KEY n'est pas configurée. Veuillez l'ajouter via le bouton Paramètres ⚙️ de l'application ou dans le panneau Settings > Secrets."
         });
       }
 
@@ -66,11 +66,11 @@ Présente l'analyse de manière très structurée avec du Markdown propre (titre
   // Proxy routes for football-data.org WC (World Cup) 2026 Live Data
   app.get("/api/football-data/matches", async (req, res) => {
     try {
-      const apiKey = process.env.FOOTBALL_DATA_API_KEY;
+      const apiKey = req.headers["x-custom-football-data-key"] as string || process.env.FOOTBALL_DATA_API_KEY;
       if (!apiKey) {
         return res.status(200).json({
           status: "api_key_missing",
-          message: "Clé FOOTBALL_DATA_API_KEY absente dans les secrets/environnement. Mode Simulation actif.",
+          message: "Clé FOOTBALL_DATA_API_KEY absente. Configurez-la via le bouton Paramètres ⚙️ ou les secrets de l'application.",
           data: []
         });
       }
@@ -107,11 +107,11 @@ Présente l'analyse de manière très structurée avec du Markdown propre (titre
 
   app.get("/api/football-data/standings", async (req, res) => {
     try {
-      const apiKey = process.env.FOOTBALL_DATA_API_KEY;
+      const apiKey = req.headers["x-custom-football-data-key"] as string || process.env.FOOTBALL_DATA_API_KEY;
       if (!apiKey) {
         return res.status(200).json({
           status: "api_key_missing",
-          message: "Clé FOOTBALL_DATA_API_KEY absente dans les secrets. Mode Simulation actif.",
+          message: "Clé FOOTBALL_DATA_API_KEY absente. Saisissez-la dans les Paramètres ⚙️.",
           data: []
         });
       }
@@ -148,11 +148,11 @@ Présente l'analyse de manière très structurée avec du Markdown propre (titre
 
   app.get("/api/football-data/teams", async (req, res) => {
     try {
-      const apiKey = process.env.FOOTBALL_DATA_API_KEY;
+      const apiKey = req.headers["x-custom-football-data-key"] as string || process.env.FOOTBALL_DATA_API_KEY;
       if (!apiKey) {
         return res.status(200).json({
           status: "api_key_missing",
-          message: "Clé FOOTBALL_DATA_API_KEY absente.",
+          message: "Clé FOOTBALL_DATA_API_KEY absente dans les Paramètres.",
           data: []
         });
       }

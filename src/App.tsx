@@ -57,6 +57,26 @@ export default function App() {
   const [apiErrorMessage, setApiErrorMessage] = useState<string>("");
   const [showApiSetupInstructions, setShowApiSetupInstructions] = useState<boolean>(false);
 
+  // Settings API Keys state
+  const [showSettingsModal, setShowSettingsModal] = useState<boolean>(false);
+  const [userGeminiKey, setUserGeminiKey] = useState<string>(() => localStorage.getItem("user_gemini_api_key") || "");
+  const [userFootballKey, setUserFootballKey] = useState<string>(() => localStorage.getItem("user_football_api_key") || "");
+  const [tempGeminiKey, setTempGeminiKey] = useState<string>("");
+  const [tempFootballKey, setTempFootballKey] = useState<string>("");
+
+  const handleSaveKeys = (geminiKey: string, footballKey: string) => {
+    localStorage.setItem("user_gemini_api_key", geminiKey);
+    localStorage.setItem("user_football_api_key", footballKey);
+    setUserGeminiKey(geminiKey);
+    setUserFootballKey(footballKey);
+    setShowSettingsModal(false);
+    
+    // Auto trigger API refresh if user provided keys or switches
+    setTimeout(() => {
+      fetchFromFootballData(false);
+    }, 100);
+  };
+
   // Function to load actual scores / fixtures from football-data.org proxy
   const fetchFromFootballData = async (useDemo: boolean = false) => {
     setIsFetchingApi(true);
@@ -128,7 +148,12 @@ export default function App() {
     }
 
     try {
-      const resMatches = await fetch("/api/football-data/matches");
+      const headers: Record<string, string> = {};
+      if (userFootballKey) {
+        headers["x-custom-football-data-key"] = userFootballKey;
+      }
+
+      const resMatches = await fetch("/api/football-data/matches", { headers });
       const dataMatches = await resMatches.json();
       
       if (dataMatches.status === "api_key_missing") {
@@ -147,7 +172,7 @@ export default function App() {
         return;
       }
 
-      const resStandings = await fetch("/api/football-data/standings");
+      const resStandings = await fetch("/api/football-data/standings", { headers });
       const dataStandings = await resStandings.json();
 
       setApiMatches(dataMatches.data || []);
@@ -535,9 +560,14 @@ export default function App() {
     setIsAiLoading(true);
 
     try {
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      if (userGeminiKey) {
+        headers["x-custom-gemini-key"] = userGeminiKey;
+      }
+
       const response = await fetch("/api/gemini/analyze", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({
           match: specificMatch || null,
           prompt: promptText
@@ -668,16 +698,28 @@ export default function App() {
         </nav>
 
         {/* CONTROL DECK (Quick actions) */}
-        <div className="flex gap-2.5 mt-4 md:mt-0">
+        <div className="flex flex-wrap gap-2.5 mt-4 md:mt-0 justify-center">
+          <button 
+            onClick={() => {
+              setTempGeminiKey(userGeminiKey);
+              setTempFootballKey(userFootballKey);
+              setShowSettingsModal(true);
+            }}
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-[#00F5FF]/10 hover:bg-[#00F5FF]/15 text-white border border-[#00F5FF]/40 hover:border-[#00F5FF] rounded-full text-xs font-black uppercase tracking-wider transition-all cursor-pointer shadow-[0_0_10px_rgba(0,245,255,0.1)]"
+            title="Saisir vos clés API personnelles"
+            id="btn-settings-overlay-toggle"
+          >
+            <Sliders size={12} className="text-[#00F5FF]" /> Paramètres ⚙️
+          </button>
           <button 
             onClick={simulateAllGroupStage}
-            className="flex items-center gap-1.5 px-4 py-2 bg-[#00F5FF]/10 text-[#00F5FF] border border-[#00F5FF]/30 rounded-full text-xs font-bold uppercase tracking-wider hover:bg-[#00F5FF] hover:text-black transition-all cursor-pointer shadow-[0_0_15px_rgba(0,245,255,0.15)]"
+            className="flex items-center gap-1.5 px-4 py-2 bg-[#FF0080]/10 text-[#FF0080] border border-[#FF0080]/30 rounded-full text-xs font-black uppercase tracking-wider hover:bg-[#FF0080] hover:text-white transition-all cursor-pointer shadow-[0_0_15px_rgba(255,0,128,0.1)]"
           >
             <Play size={12} /> Auto-Simuler
           </button>
           <button 
             onClick={resetAllMatches}
-            className="flex items-center gap-1 px-3 py-2 bg-white/5 border border-white/10 rounded-full text-xs text-white/70 hover:text-white hover:bg-white/10 transition-all"
+            className="flex items-center gap-1 px-3 py-2 bg-white/5 border border-white/10 rounded-full text-xs text-white/70 hover:text-white hover:bg-white/10 transition-all cursor-pointer"
             title="Réinitialiser tous les scores"
           >
             <RotateCcw size={12} /> Recommencer
@@ -2125,6 +2167,99 @@ export default function App() {
           <span>🇨🇦 Canada</span>
         </div>
       </footer>
+
+      {/* SETTINGS / PARAMETERS MODAL */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 backdrop-blur-md p-4" id="settings-keys-overlay">
+          <div className="bg-[#0e031b] border-2 border-[#00F5FF]/40 rounded-3xl w-full max-w-lg p-6 md:p-8 space-y-6 shadow-[0_0_50px_rgba(0,245,255,0.2)] animate-in fade-in-50 zoom-in-95 duration-200">
+            
+            <div className="flex items-center justify-between border-b border-white/10 pb-4">
+              <div className="flex items-center gap-2">
+                <span className="text-xl">⚙️</span>
+                <h2 className="text-lg md:text-xl font-black uppercase text-white tracking-tight">
+                  Paramètres de l'Application
+                </h2>
+              </div>
+              <button 
+                onClick={() => setShowSettingsModal(false)}
+                className="text-white/50 hover:text-white bg-white/5 hover:bg-white/10 w-8 h-8 rounded-full flex items-center justify-center transition-all cursor-pointer text-sm font-bold"
+                title="Fermer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="block text-[11px] font-black uppercase tracking-wider text-[#00F5FF] mb-1.5">
+                  Clé API Google Gemini
+                </label>
+                <input 
+                  type="password"
+                  value={tempGeminiKey}
+                  onChange={(e) => setTempGeminiKey(e.target.value)}
+                  placeholder="AI_..."
+                  className="w-full bg-black/50 border border-white/15 focus:border-[#00F5FF] rounded-xl px-4 py-2.5 text-sm font-mono text-white placeholder-white/20 outline-none transition-all shadow-inner"
+                />
+                <p className="text-[10px] text-white/40 mt-1">
+                  Permet d'alimenter Didier l'Analyste IA. Si configurée, elle bypassera la clé par défaut de la plateforme.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-black uppercase tracking-wider text-[#FF0080] mb-1.5">
+                  Clé API Football-data.org (Mondial)
+                </label>
+                <input 
+                  type="password"
+                  value={tempFootballKey}
+                  onChange={(e) => setTempFootballKey(e.target.value)}
+                  placeholder="Ex: d47ba9f..."
+                  className="w-full bg-black/50 border border-white/15 focus:border-[#FF0080] rounded-xl px-4 py-2.5 text-sm font-mono text-white placeholder-white/20 outline-none transition-all shadow-inner"
+                />
+                <p className="text-[10px] text-white/40 mt-1">
+                  Requis pour activer la source de données "API Live" et synchroniser avec les matchs v4 de l'API officielle.
+                </p>
+              </div>
+            </div>
+
+            <div className="bg-white/[0.02] border border-white/5 rounded-xl p-3 text-xs text-white/60 space-y-1">
+              <p className="font-extrabold flex items-center gap-1.5 text-white">
+                💡 <span className="text-[10px] text-[#00F5FF] uppercase font-black">Stockage Sécurisé</span>
+              </p>
+              <p className="text-[11px] leading-relaxed">
+                Les clés sont sauvegardées localement dans votre navigateur (<span className="font-mono text-[10px] text-white/80">localStorage</span>) et transitent via requêtes chiffrées HTTPS sans être conservées sur le serveur.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-3 pt-2 justify-end">
+              <button
+                onClick={() => {
+                  setTempGeminiKey("");
+                  setTempFootballKey("");
+                }}
+                className="px-4 py-2.5 bg-red-600/20 hover:bg-red-600/30 text-red-400 border border-red-500/30 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+                title="Effacer les clés enregistrées"
+              >
+                Tout Effacer
+              </button>
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="px-4 py-2.5 bg-white/5 hover:bg-white/10 text-white/80 rounded-xl text-xs font-bold uppercase tracking-wider transition-all cursor-pointer"
+              >
+                Annuler
+              </button>
+              <button
+                onClick={() => handleSaveKeys(tempGeminiKey, tempFootballKey)}
+                className="px-5 py-2.5 bg-gradient-to-r from-[#00F5FF] to-[#FF0080] text-white font-black rounded-xl text-xs uppercase tracking-widest hover:brightness-110 transition-all cursor-pointer shadow-lg shadow-[#00F5FF]/10"
+              >
+                Enregistrer & Appliquer
+              </button>
+            </div>
+
+          </div>
+        </div>
+      )}
     </div>
   );
 }
