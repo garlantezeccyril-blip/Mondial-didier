@@ -1,0 +1,6 @@
+{
+  "name": "Coupe du Monde 2026",
+  "description": "Application interactive pour la Coupe du Monde de Football 2026. Matchs, simulations de poules et analyste IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
